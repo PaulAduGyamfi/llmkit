@@ -39,7 +39,7 @@ from llmkit.settings import get_settings
 
 
 async def main() -> None:
-    configure()  # JSON logs to stdout
+    configure()  # JSON logs to stderr
     request_id.set("req-123")  # tags every log line in this task
 
     settings = get_settings()  # validates the environment
