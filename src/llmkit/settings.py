@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     )
     provider_api_key: str
     base_url: str
-    timeout_s: PositiveFloat = 30.0
+    timeout_s: PositiveFloat = 600.0
     max_retries: int = Field(default=2, ge=0)
 
 

@@ -5,19 +5,26 @@ import time
 from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
+from llmkit.providers import OpenAICompatibleProvider, Provider
 from llmkit.settings import Settings
+from llmkit.types import CompletionRequest, CompletionResult, ProviderError
 
 log = logging.getLogger(__name__)
 
-RETRYABLE_STATUS = frozenset[int]({429, 500, 502, 503, 504})
+RETRYABLE_STATUS = frozenset[int]({429, 500, 502, 503, 504, 529})
 
 
 class LLMClient:
     def __init__(
-        self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        settings: Settings,
+        transport: httpx.AsyncBaseTransport | None = None,
+        provider: Provider | None = None,
     ) -> None:
         self._settings = settings
+        self._provider: Provider = provider or OpenAICompatibleProvider()
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
 
@@ -28,7 +35,7 @@ class LLMClient:
                 timeout=httpx.Timeout(
                     connect=5.0, read=self._settings.timeout_s, write=10.0, pool=5.0
                 ),
-                headers={"Authorization": f"Bearer {self._settings.provider_api_key}"},
+                headers=self._provider.headers(self._settings.provider_api_key),
                 transport=self._transport,
             )
         return self
@@ -37,6 +44,29 @@ class LLMClient:
         if self._client is not None:
             await self._client.aclose()
         self._client = None
+
+    async def complete(self, req: CompletionRequest) -> CompletionResult:
+        try:
+            response = await self.request(
+                "POST", self._provider.path, json=self._provider.build_body(req)
+            )
+        except httpx.RequestError as e:
+            raise ProviderError(f"request failed: {type(e).__name__}") from e
+
+        if not response.is_success:
+            raise ProviderError(
+                f"provider returned status {response.status_code}",
+                status_code=response.status_code,
+                body=response.text,
+            )
+        try:
+            return self._provider.parse_response(response.content)
+        except ValidationError as e:
+            raise ProviderError(
+                "provider returned an invalid completion",
+                status_code=response.status_code,
+                body=response.text,
+            ) from e
 
     async def request(
         self, method: str, path: str, *, json: dict[str, Any] | None = None
@@ -61,7 +91,9 @@ class LLMClient:
                         }
                     },
                 )
-                if attempt == self._settings.max_retries:
+                # The provider may already be generating, so a retry could be billed twice.
+                read_timeout_on_post = method == "POST" and isinstance(e, httpx.ReadTimeout)
+                if read_timeout_on_post or attempt == self._settings.max_retries:
                     raise
                 await self._sleep(attempt)
                 continue

@@ -21,13 +21,14 @@ async def test_200_succeedes(settings: Settings) -> None:
     assert calls["count"] == 1
 
 
-async def test_retries_on_503_then_succeeds(settings: Settings) -> None:
+@pytest.mark.parametrize("status", [503, 529])
+async def test_retries_then_succeeds(settings: Settings, status: int) -> None:
     calls = {"count": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls["count"] += 1
         if calls["count"] == 1:
-            return httpx.Response(503)
+            return httpx.Response(status)
         return httpx.Response(200, json={"ok": True})
 
     transport = httpx.MockTransport(handler)
@@ -84,6 +85,21 @@ async def test_timeout_retries_then_raises(settings: Settings) -> None:
     transport = httpx.MockTransport(handler)
     with pytest.raises(httpx.ConnectTimeout):
         async with LLMClient(settings, transport=transport) as client:
+            await client.request("GET", "/anything")
+
+    assert calls["count"] == settings.max_retries + 1
+
+
+async def test_read_timeout_on_get_retries(settings: Settings) -> None:
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        raise httpx.ReadTimeout("simulated")
+
+    transport = httpx.MockTransport(handler)
+    async with LLMClient(settings, transport=transport) as client:
+        with pytest.raises(httpx.ReadTimeout):
             await client.request("GET", "/anything")
 
     assert calls["count"] == settings.max_retries + 1

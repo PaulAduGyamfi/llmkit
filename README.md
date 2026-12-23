@@ -1,6 +1,6 @@
 # llmkit
 
-Typed async foundations for LLM services: an HTTP client with retries and
+Typed async foundations for LLM services: a completion client with retries and
 timeouts, environment-driven settings, and structured JSON logging with
 correlation IDs.
 
@@ -19,9 +19,9 @@ Settings are read from environment variables (or a `.env` file) with the
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `LLMKIT_PROVIDER_API_KEY` | yes | — | Sent as `Authorization: Bearer <key>` on every request |
-| `LLMKIT_BASE_URL` | yes | — | Base URL all request paths are relative to |
-| `LLMKIT_TIMEOUT_S` | no | `30.0` | **Read** timeout in seconds. Connect timeout is fixed at 5s |
+| `LLMKIT_PROVIDER_API_KEY` | yes | — | Sent on every request in the provider's auth header (`Authorization: Bearer <key>` by default) |
+| `LLMKIT_BASE_URL` | yes | — | Base URL all request paths are relative to, including any version prefix, e.g. `https://api.openai.com/v1` or `https://api.anthropic.com/v1` |
+| `LLMKIT_TIMEOUT_S` | no | `600.0` | **Read** timeout in seconds. Responses are not streamed, so this must cover the whole generation. Connect timeout is fixed at 5s |
 | `LLMKIT_MAX_RETRIES` | no | `2` | Retries after the first attempt (`2` means 3 attempts total) |
 
 Missing or invalid values raise a `pydantic.ValidationError` naming the field
@@ -33,9 +33,7 @@ misconfigured service fails on boot rather than on its first request.
 ```python
 import asyncio
 
-from llmkit.client import LLMClient
-from llmkit.logging import configure, request_id
-from llmkit.settings import get_settings
+from llmkit import CompletionRequest, LLMClient, Message, configure, get_settings, request_id
 
 
 async def main() -> None:
@@ -44,27 +42,47 @@ async def main() -> None:
 
     settings = get_settings()  # validates the environment
     async with LLMClient(settings) as client:
-        response = await client.request("GET", "/health")
-        print(response.status_code)
+        result = await client.complete(
+            CompletionRequest(
+                model="your-model",
+                messages=[Message(role="user", content="Hello")],
+            )
+        )
+        print(result.text, result.usage)
 
 
 asyncio.run(main())
 ```
 
-`request()` returns the raw `httpx.Response` and does not raise on error
+`complete()` raises `ProviderError` on transport failures, error statuses and
+invalid response bodies. Its `status_code` and `body` are `None` when no
+response was received. `result.text` is empty when the provider returns no
+text; check `finish_reason`, which is `stop`, `length` or `content_filter` for
+every provider. Any other value is the vendor's own.
+
+The default `OpenAICompatibleProvider` works with any vendor that serves
+`/chat/completions`: set `LLMKIT_BASE_URL`. For Anthropic, use
+`LLMClient(settings, provider=AnthropicProvider())`; it sends `max_tokens=16000`
+when the request leaves it unset, and raises `ProviderError` without sending
+anything if the request sets `temperature`, which Anthropic does not support. For other APIs, pass your own object implementing the `Provider`
+protocol.
+
+`request()` is the low-level method. It returns the raw `httpx.Response` and does not raise on error
 statuses; check `response.status_code` yourself.
 
 ### Retry behaviour
 
 | Outcome | Retried |
 |---|---|
-| 429, 500, 502, 503, 504 | yes |
-| `httpx.TimeoutException`, `httpx.ConnectError` | yes |
+| 429, 500, 502, 503, 504, 529 | yes |
+| `httpx.ReadTimeout` on a POST, including `complete()` | no, the provider may already be generating |
+| Any other `httpx.TimeoutException`, `httpx.ConnectError` | yes |
 | Any other status, including 400, 401, 404 | no, returned immediately |
 
 Retries use exponential backoff (0.5s, 1s, 2s, …) with up to 25% random
-jitter. After the final attempt, a retryable status is returned to the
-caller and a transport error is re-raised.
+jitter. After the final attempt, `request()` returns a retryable status
+to the caller and re-raises a transport error; `complete()` raises
+`ProviderError` for both.
 
 Each attempt logs one JSON line with `method`, `path`, `status` (or `error`),
 `attempt`, `elapsed_ms` and `request_id`. Libraries should not call
