@@ -1,8 +1,8 @@
 # llmkit
 
-Typed async foundations for LLM services: a completion client with retries and
-timeouts, environment-driven settings, and structured JSON logging with
-correlation IDs.
+Typed async foundations for LLM services and agents: completions and streaming
+with retries, tool calling, a small agent loop, cost calculation,
+environment-driven settings, and structured JSON logging with correlation IDs.
 
 ## Install
 
@@ -57,13 +57,13 @@ asyncio.run(main())
 `complete()` raises `ProviderError` on transport failures, error statuses and
 invalid response bodies. Its `status_code` and `body` are `None` when no
 response was received. `result.text` is empty when the provider returns no
-text; check `finish_reason`, which is `stop`, `length` or `content_filter` for
-every provider. Any other value is the vendor's own.
+text; check `finish_reason`, which is `stop`, `length`, `content_filter` or
+`tool_calls` for every provider. Any other value is the vendor's own.
 
 ### Streaming
 
 `stream()` takes the same request and yields `StreamEvent`s: text as it arrives,
-then one last event with `finish_reason` and `usage`.
+then one last event with `finish_reason`, `usage` and `message`, the whole reply.
 
 ```python
 async for event in client.stream(request):
@@ -76,6 +76,66 @@ It raises `ProviderError` like `complete()`, and also when the stream reports an
 error or is cut off. Failures are retried only until the first event is yielded;
 after that they raise, and the text you already have is incomplete. To stop
 early, wrap the stream in `contextlib.aclosing()` so the connection closes at once.
+
+### Agents
+
+`run_agent()` calls the model, runs the tools it asks for, sends the results
+back, and repeats until the model replies without asking for a tool. A tool is an
+async function whose arguments are a Pydantic model:
+
+```python
+from pydantic import BaseModel
+from llmkit import AgentTool, run_agent
+
+
+class City(BaseModel):
+    city: str
+
+
+async def get_weather(args: City) -> str:
+    return f"Rain in {args.city}"
+
+
+weather = AgentTool(
+    name="get_weather",
+    description="Current weather for a city.",
+    args=City,
+    run=get_weather,
+)
+result = await run_agent(client, request, [weather], max_steps=10)
+print(result.text, result.usage)
+```
+
+- `finish_reason` is `max_steps` if the model was still asking for tools at the
+  limit. `result.messages` has the whole conversation, so you can continue from it.
+- Unknown tools, invalid arguments and exceptions are reported to the model as an
+  error, so it can try again. Exception details go to the log only.
+- Tools run one at a time and without approval. If a tool sends, pays or deletes
+  something, check for approval inside its function.
+
+Some OpenAI models, such as `gpt-6-luna`, only accept tools on
+`/chat/completions` with reasoning turned off. Set it with `extra_body`, which adds
+provider-specific fields to the request:
+
+```python
+CompletionRequest(..., extra_body={"reasoning_effort": "none"})
+```
+
+### Tool calling without the loop
+
+Pass `tools=[Tool(...)]` in the request. If `result.tool_calls` is not empty, add
+the reply and one `tool` message per call to the conversation, then send it again:
+
+```python
+messages.append(result.message)
+for call in result.tool_calls:
+    output = ...  # call.name, and call.arguments as a JSON string
+    messages.append(Message(role="tool", content=output, tool_call_id=call.id))
+```
+
+Always append `result.message` (or the last stream event's `message`) as it is: it
+also holds Anthropic's thinking blocks, which must be sent back unchanged. Tool
+calls in a reply that was cut off are dropped, because they may be incomplete.
 
 ### Providers
 

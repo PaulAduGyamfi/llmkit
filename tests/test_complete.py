@@ -34,6 +34,7 @@ class Case:
     body: dict[str, Any]
     response: dict[str, Any]
     empty_response: dict[str, Any]
+    provider_content: list[dict[str, Any]] | None
 
 
 OPENAI = Case(
@@ -64,6 +65,7 @@ OPENAI = Case(
         "choices": [{"message": {"content": None}, "finish_reason": "length"}],
         "usage": {"prompt_tokens": 3, "completion_tokens": 5},
     },
+    provider_content=None,
 )
 
 ANTHROPIC = Case(
@@ -96,6 +98,11 @@ ANTHROPIC = Case(
         "stop_reason": "max_tokens",
         "usage": {"input_tokens": 3, "output_tokens": 5},
     },
+    provider_content=[
+        {"type": "thinking", "thinking": "", "signature": "abc"},
+        {"type": "text", "text": "hel"},
+        {"type": "text", "text": "lo"},
+    ],
 )
 
 
@@ -121,6 +128,7 @@ async def test_complete_sends_request_and_parses_result(case: Case) -> None:
         model="test-model-001",
         finish_reason="stop",
         usage=Usage(input_tokens=3, output_tokens=5),
+        provider_content=case.provider_content,
     )
     assert len(requests) == 1
     assert requests[0].method == "POST"

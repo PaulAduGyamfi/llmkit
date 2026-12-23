@@ -26,7 +26,11 @@ REQUEST = CompletionRequest(model="test-model", messages=[Message(role="user", c
 EXPECTED = [
     StreamEvent(text="Hello"),
     StreamEvent(text="!"),
-    StreamEvent(finish_reason="stop", usage=Usage(input_tokens=25, output_tokens=15)),
+    StreamEvent(
+        finish_reason="stop",
+        usage=Usage(input_tokens=25, output_tokens=15),
+        message=Message(role="assistant", content="Hello!"),
+    ),
 ]
 OVERLOADED = (
     b'event: error\ndata: {"type": "error", "error": {"type": "overloaded_error",'
@@ -53,13 +57,6 @@ class FakeServer:
         if isinstance(reply, Exception):
             raise reply
         return reply
-
-
-@pytest.fixture(autouse=True)
-def no_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def sleep(self: LLMClient, attempt: int) -> None: ...
-
-    monkeypatch.setattr(LLMClient, "_sleep", sleep)
 
 
 async def _run(
@@ -117,7 +114,8 @@ async def test_live_recordings_yield_the_same_reply(
     text = "".join(event.text for event in text_events)
     assert text == "one two three four five six seven eight nine ten"
     assert text_events == [StreamEvent(text=event.text) for event in text_events]
-    assert last == StreamEvent(finish_reason="stop", usage=usage)
+    message = Message(role="assistant", content=text)
+    assert last == StreamEvent(finish_reason="stop", usage=usage, message=message)
 
 
 async def test_openai_stream_requests_usage(settings: Settings) -> None:
@@ -244,7 +242,15 @@ async def test_raises_after_retries_are_exhausted(settings: Settings) -> None:
 async def test_anthropic_skips_thinking_and_uses_latest_usage() -> None:
     async def events() -> AsyncIterator[str]:
         yield '{"type": "message_start", "message": {"usage": {"input_tokens": 1}}}'
+        yield (
+            '{"type": "content_block_start",'
+            ' "content_block": {"type": "thinking", "thinking": "", "signature": ""}}'
+        )
         yield '{"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": ""}}'
+        yield (
+            '{"type": "content_block_delta",'
+            ' "delta": {"type": "signature_delta", "signature": "s"}}'
+        )
         yield '{"type": "something_new", "extra": 1}'
         yield (
             '{"type": "message_delta", "delta": {"stop_reason": "max_tokens"},'
@@ -253,7 +259,15 @@ async def test_anthropic_skips_thinking_and_uses_latest_usage() -> None:
         yield '{"type": "message_stop"}'
 
     assert [event async for event in AnthropicProvider().parse_stream(events())] == [
-        StreamEvent(finish_reason="length", usage=Usage(input_tokens=30, output_tokens=9))
+        StreamEvent(
+            finish_reason="length",
+            usage=Usage(input_tokens=30, output_tokens=9),
+            message=Message(
+                role="assistant",
+                content="",
+                provider_content=[{"type": "thinking", "thinking": "", "signature": "s"}],
+            ),
+        )
     ]
 
 
