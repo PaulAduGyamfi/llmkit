@@ -89,11 +89,10 @@ async with LLMClient(settings, transport=transport) as client:
 ## Development
 
 ```bash
-uv sync
-uv run pre-commit install
-uv run pytest -v
-uv run pyright
-uv run ruff check .
+make setup   # install dependencies and pre-commit hooks
+make test    # pytest
+make lint    # ruff check, ruff format --check, pyright
+make fmt     # auto-format and fix lint issues
 ```
 
-CI runs all of the above on every push and pull request.
+CI runs the tests and lint checks on every push and pull request.
