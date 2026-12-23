@@ -3,7 +3,14 @@ from llmkit.cost import PRICES, compute_cost
 from llmkit.logging import configure, request_id
 from llmkit.providers import AnthropicProvider, OpenAICompatibleProvider, Provider
 from llmkit.settings import Settings, get_settings
-from llmkit.types import CompletionRequest, CompletionResult, Message, ProviderError, Usage
+from llmkit.types import (
+    CompletionRequest,
+    CompletionResult,
+    Message,
+    ProviderError,
+    StreamEvent,
+    Usage,
+)
 
 __all__ = [
     "AnthropicProvider",
@@ -16,6 +23,7 @@ __all__ = [
     "Provider",
     "ProviderError",
     "Settings",
+    "StreamEvent",
     "Usage",
     "compute_cost",
     "configure",

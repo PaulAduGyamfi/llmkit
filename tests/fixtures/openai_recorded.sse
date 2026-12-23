@@ -1,0 +1,28 @@
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"finish_reason":null}],"usage":null,"obfuscation":""}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"one"},"finish_reason":null}],"usage":null,"obfuscation":"KLAmA5i5IDLgGFW"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" two"},"finish_reason":null}],"usage":null,"obfuscation":"bZFL4ID3tWQXS8"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" three"},"finish_reason":null}],"usage":null,"obfuscation":"JfdCLpUc6pEb"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" four"},"finish_reason":null}],"usage":null,"obfuscation":"EWr1HZZQyQTvR"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" five"},"finish_reason":null}],"usage":null,"obfuscation":"5kAbt7qH4C8nX"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" six"},"finish_reason":null}],"usage":null,"obfuscation":"4N4dS1yJh0w3ay"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" seven"},"finish_reason":null}],"usage":null,"obfuscation":"wA0ClXOd567O"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" eight"},"finish_reason":null}],"usage":null,"obfuscation":"AtQ7ATikLToj"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" nine"},"finish_reason":null}],"usage":null,"obfuscation":"wgfIn9nF0Xe6c"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" ten"},"finish_reason":null}],"usage":null,"obfuscation":"UWBFaQL3cryPWk"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null,"obfuscation":"KoAqlPA0S1gO"}
+
+data: {"id":"chatcmpl-EyPOHmWnKfHIQjBNnAYiymjXnaPvo","object":"chat.completion.chunk","created":1798065989,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":25,"completion_tokens":35,"total_tokens":60,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":16,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"CkVDQQDQ0"}
+
+data: [DONE]
+

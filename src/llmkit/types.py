@@ -27,8 +27,16 @@ class CompletionResult(BaseModel):
     usage: Usage | None = None
 
 
+class StreamEvent(BaseModel):
+    """A piece of text, or the last event, which has the finish reason and usage."""
+
+    text: str = ""
+    finish_reason: str | None = None
+    usage: Usage | None = None
+
+
 class ProviderError(Exception):
-    """A completion failed. status_code and body are None if no response was received."""
+    """A completion failed. status_code and body are None if the connection failed."""
 
     def __init__(
         self, message: str, *, status_code: int | None = None, body: str | None = None
