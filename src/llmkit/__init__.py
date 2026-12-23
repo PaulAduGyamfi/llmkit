@@ -1,4 +1,5 @@
 from llmkit.client import LLMClient
+from llmkit.cost import PRICES, compute_cost
 from llmkit.logging import configure, request_id
 from llmkit.providers import AnthropicProvider, OpenAICompatibleProvider, Provider
 from llmkit.settings import Settings, get_settings
@@ -11,10 +12,12 @@ __all__ = [
     "LLMClient",
     "Message",
     "OpenAICompatibleProvider",
+    "PRICES",
     "Provider",
     "ProviderError",
     "Settings",
     "Usage",
+    "compute_cost",
     "configure",
     "get_settings",
     "request_id",

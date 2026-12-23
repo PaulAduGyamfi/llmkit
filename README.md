@@ -70,6 +70,20 @@ protocol.
 `request()` is the low-level method. It returns the raw `httpx.Response` and does not raise on error
 statuses; check `response.status_code` yourself.
 
+### Cost
+
+`compute_cost(model, input_tokens, output_tokens)` returns the cost in USD, using
+the per-model prices in `PRICES`. For a model not in the table it warns and
+returns `None`. Names must match exactly, so pass the model you requested rather
+than `result.model`, which may be a dated snapshot name:
+
+```python
+if result.usage is not None:
+    cost = compute_cost("gpt-4o", result.usage.input_tokens, result.usage.output_tokens)
+```
+
+Prices are maintained by hand in `src/llmkit/cost.py`.
+
 ### Retry behaviour
 
 | Outcome | Retried |
