@@ -1,6 +1,6 @@
 [project]
 name = "llmkit"
-version = "0.6.0"
+version = "0.6.1"
 description = "Typed async Python toolkit for LLM services and agents: a provider-neutral client for OpenAI-compatible APIs and Anthropic, with completions, SSE streaming, retries, timeouts, tool calling, an agent loop, cost calculation, per-call usage logging, env-driven settings, and structured JSON logging with request IDs."
 keywords = [
     "llm",

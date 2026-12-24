@@ -16,7 +16,7 @@ client for OpenAI-compatible APIs and Anthropic.
 Requires Python 3.12+.
 
 ```bash
-uv add git+https://github.com/PaulAduGyamfi/llmkit --tag v0.6.0
+uv add git+https://github.com/PaulAduGyamfi/llmkit --tag v0.6.1
 ```
 
 Pin a [release tag](https://github.com/PaulAduGyamfi/llmkit/tags), so that upgrades
