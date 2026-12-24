@@ -1,5 +1,7 @@
+import asyncio
 import json
 import logging
+from collections.abc import AsyncIterator
 from contextlib import aclosing
 from pathlib import Path
 from typing import Any
@@ -122,7 +124,38 @@ async def test_logs_stream_stopped_early(
             await anext(events)
 
     line = _call_line(caplog)
-    assert line["error"] == "stream stopped by the caller"
+    assert line["error"] == "stopped by the caller"
+    assert line["level"] == "INFO"
+
+
+@pytest.mark.parametrize("streamed", [False, True], ids=["complete", "stream"])
+async def test_cancelled_call_is_not_an_error(
+    settings: Settings, caplog: pytest.LogCaptureFixture, streamed: bool
+) -> None:
+    """Web servers cancel the task when their client disconnects."""
+    waiting = asyncio.Event()
+
+    async def hang() -> AsyncIterator[bytes]:
+        waiting.set()
+        await asyncio.Event().wait()
+        yield b""
+
+    async def call() -> None:
+        async with _client(settings, httpx.Response(200, content=hang())) as client:
+            if streamed:
+                await anext(client.stream(_request()))
+            else:
+                await client.complete(_request())
+
+    task = asyncio.create_task(call())
+    async with asyncio.timeout(2):
+        await waiting.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    line = _call_line(caplog)
+    assert line["error"] == "stopped by the caller"
     assert line["level"] == "INFO"
 
 

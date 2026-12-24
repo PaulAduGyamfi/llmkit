@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 from collections.abc import Generator
@@ -34,10 +35,10 @@ def log_call(provider: Provider, model: str) -> Generator[CallRecord]:
     level = logging.INFO
     try:
         yield call
-    except GeneratorExit:
+    except (GeneratorExit, asyncio.CancelledError):
         # Not a failure, and nothing is missing if the last event was already sent.
         if call.finish_reason is None:
-            call.error = "stream stopped by the caller"
+            call.error = "stopped by the caller"
         raise
     except BaseException as e:
         level = logging.ERROR

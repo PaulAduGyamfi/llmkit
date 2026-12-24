@@ -1,16 +1,26 @@
 # llmkit
 
-Typed async foundations for LLM services and agents: completions and streaming
-with retries, tool calling, a small agent loop, cost calculation,
-environment-driven settings, and structured JSON logging with correlation IDs.
+Typed async Python toolkit for LLM services and agents: one provider-neutral
+client for OpenAI-compatible APIs and Anthropic.
+
+- [Completions](#usage) and [SSE streaming](#streaming), with
+  [retries](#retry-behaviour) and timeouts
+- [Tool calling](#tool-calling-without-the-loop) and a small [agent loop](#agents)
+- [Cost calculation](#cost)
+- [Structured JSON logging](#logging) with request IDs, including one line per call
+  with its tokens, latency, cost and errors
+- [Settings](#configuration) from environment variables
 
 ## Install
 
 Requires Python 3.12+.
 
 ```bash
-uv add git+https://github.com/PaulAduGyamfi/llmkit
+uv add git+https://github.com/PaulAduGyamfi/llmkit --tag v0.6.0
 ```
+
+Pin a [release tag](https://github.com/PaulAduGyamfi/llmkit/tags), so that upgrades
+are deliberate.
 
 ## Configuration
 
@@ -197,10 +207,11 @@ Every `complete()` or `stream()` call logs one `llm call` line when it ends, at
 | `finish_reason` | Why the model stopped |
 | `input_tokens`, `output_tokens`, `cost_usd` | `null` if unknown. `cost_usd` is also `null` for a model not in `PRICES` |
 | `latency_ms` | The whole call, including retries. For `stream()` it includes the time your code takes between events |
-| `attempts`, `error` | `error` is `null` if the call worked. Stopping a stream early is noted here, at `INFO` level |
+| `attempts`, `error` | `error` is `null` if the call worked. A call that is cancelled or stopped early is noted here, at `INFO` level |
 
 Prompts and replies are never logged. Each attempt also logs a line with `method`,
-`path`, `status` (or `error`), `attempt` and `elapsed_ms`.
+`path`, `status` (or `error`), `attempt` and `elapsed_ms`. A stream attempt that
+fails logs a `stream failed` line with `path`, `attempt` and `error`.
 
 Libraries should not call `configure()`; applications should, once.
 
@@ -229,4 +240,4 @@ make lint    # ruff check, ruff format --check, pyright
 make fmt     # auto-format and fix lint issues
 ```
 
-CI runs the tests and lint checks on every push and pull request.
+CI runs the tests and lint checks on every pull request and every push to `main`.

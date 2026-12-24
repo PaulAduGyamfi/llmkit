@@ -1,7 +1,25 @@
 [project]
 name = "llmkit"
 version = "0.6.0"
-description = "Typed async foundations for LLM services and agents: completions and streaming with retries, tool calling, an agent loop, cost calculation, settings, and structured JSON logging."
+description = "Typed async Python toolkit for LLM services and agents: a provider-neutral client for OpenAI-compatible APIs and Anthropic, with completions, SSE streaming, retries, timeouts, tool calling, an agent loop, cost calculation, per-call usage logging, env-driven settings, and structured JSON logging with request IDs."
+keywords = [
+    "llm",
+    "openai",
+    "anthropic",
+    "claude",
+    "async",
+    "typed",
+    "completions",
+    "streaming",
+    "sse",
+    "retries",
+    "tool-calling",
+    "agents",
+    "cost-tracking",
+    "usage-logging",
+    "structured-logging",
+    "settings",
+]
 readme = "README.md"
 authors = [
     { name = "PaulAduGyamfi", email = "pjadu7@gmail.com" }
