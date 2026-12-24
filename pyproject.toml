@@ -1,6 +1,6 @@
 [project]
 name = "llmkit"
-version = "0.5.0"
+version = "0.6.0"
 description = "Typed async foundations for LLM services and agents: completions and streaming with retries, tool calling, an agent loop, cost calculation, settings, and structured JSON logging."
 readme = "README.md"
 authors = [
