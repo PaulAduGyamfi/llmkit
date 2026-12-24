@@ -18,6 +18,12 @@ def raise_for_status(response: httpx.Response) -> None:
         )
 
 
+def provider_request_id(response: httpx.Response) -> str | None:
+    """The provider's own id for the request, which its support team will ask for."""
+    # Anthropic sends request-id, OpenAI sends x-request-id.
+    return response.headers.get("request-id") or response.headers.get("x-request-id")
+
+
 def log_attempt(
     method: str,
     path: str,

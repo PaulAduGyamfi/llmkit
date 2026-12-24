@@ -161,7 +161,9 @@ if result.usage is not None:
     cost = compute_cost("gpt-4o", result.usage.input_tokens, result.usage.output_tokens)
 ```
 
-Prices are maintained by hand in `src/llmkit/cost.py`.
+Prices are maintained by hand in `src/llmkit/cost.py`, including the higher prices
+some models charge for long prompts. The cost is an estimate: it does not include
+discounts such as cached input.
 
 ### Retry behaviour
 
@@ -169,8 +171,8 @@ Prices are maintained by hand in `src/llmkit/cost.py`.
 |---|---|
 | 429, 500, 502, 503, 504, 529 | yes |
 | `httpx.ReadTimeout` on a POST, including `complete()` | no, the provider may already be generating |
-| Any other `httpx.TimeoutException`, `httpx.ConnectError` | yes |
-| `stream()`: dropped connection, or an Anthropic rate limit, overload or server error sent in the stream | yes, before the first event only |
+| Any other `httpx.TransportError`: other timeouts, failed or dropped connections | yes, for `stream()` before the first event only |
+| `stream()`: an Anthropic rate limit, overload or server error sent in the stream | yes, before the first event only |
 | `stream()`: any failure after the first event | no |
 | Any other status, including 400, 401, 404 | no, returned immediately |
 
@@ -179,9 +181,28 @@ jitter. After the final attempt, `request()` returns a retryable status
 to the caller and re-raises a transport error; `complete()` raises
 `ProviderError` for both.
 
-Each attempt logs one JSON line with `method`, `path`, `status` (or `error`),
-`attempt`, `elapsed_ms` and `request_id`. Libraries should not call
-`configure()`; applications should, once.
+A dropped connection may be billed twice, because the provider may have finished
+the first reply.
+
+### Logging
+
+Every `complete()` or `stream()` call logs one `llm call` line when it ends, at
+`ERROR` level if it failed. `run_agent()` makes one call per step.
+
+| Field | Meaning |
+|---|---|
+| `ts`, `level`, `request_id` | On every line. `request_id` is the one your application set |
+| `provider`, `model` | The provider class and the model requested |
+| `provider_request_id` | The provider's id for the request, to quote to its support |
+| `finish_reason` | Why the model stopped |
+| `input_tokens`, `output_tokens`, `cost_usd` | `null` if unknown. `cost_usd` is also `null` for a model not in `PRICES` |
+| `latency_ms` | The whole call, including retries. For `stream()` it includes the time your code takes between events |
+| `attempts`, `error` | `error` is `null` if the call worked. Stopping a stream early is noted here, at `INFO` level |
+
+Prompts and replies are never logged. Each attempt also logs a line with `method`,
+`path`, `status` (or `error`), `attempt` and `elapsed_ms`.
+
+Libraries should not call `configure()`; applications should, once.
 
 ### Testing code that uses llmkit
 

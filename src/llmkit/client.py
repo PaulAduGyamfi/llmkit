@@ -5,7 +5,8 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
-from llmkit.http import log_attempt, raise_for_status
+from llmkit.calls import CallRecord, log_call
+from llmkit.http import log_attempt, provider_request_id, raise_for_status
 from llmkit.providers import OpenAICompatibleProvider, Provider
 from llmkit.retry import RETRYABLE_STATUS, wait_before_retry
 from llmkit.settings import Settings
@@ -44,21 +45,25 @@ class LLMClient:
 
     async def complete(self, req: CompletionRequest) -> CompletionResult:
         """Send the request and return the whole reply."""
-        body = self._provider.build_body(req)
-        try:
-            response = await self.request("POST", self._provider.path, json=body)
-        except httpx.RequestError as e:
-            raise ProviderError(f"request failed: {type(e).__name__}") from e
+        with log_call(self._provider, req.model) as call:
+            body = self._provider.build_body(req)
+            try:
+                response = await self._send("POST", self._provider.path, body, call)
+            except httpx.RequestError as e:
+                raise ProviderError(f"request failed: {type(e).__name__}") from e
 
-        raise_for_status(response)
-        try:
-            return self._provider.parse_response(response.content)
-        except ValidationError as e:
-            raise ProviderError(
-                "provider returned an invalid completion",
-                status_code=response.status_code,
-                body=response.text,
-            ) from e
+            raise_for_status(response)
+            try:
+                result = self._provider.parse_response(response.content)
+            except ValidationError as e:
+                raise ProviderError(
+                    "provider returned an invalid completion",
+                    status_code=response.status_code,
+                    body=response.text,
+                ) from e
+            call.finish_reason = result.finish_reason
+            call.usage = result.usage
+            return result
 
     def stream(self, req: CompletionRequest) -> AsyncGenerator[StreamEvent]:
         """Yield text as it arrives, then one last event with everything else.
@@ -74,13 +79,19 @@ class LLMClient:
         self, method: str, path: str, *, json: dict[str, Any] | None = None
     ) -> httpx.Response:
         """Send any request, with retries. Error statuses are returned, not raised."""
+        return await self._send(method, path, json, CallRecord())
+
+    async def _send(
+        self, method: str, path: str, json: dict[str, Any] | None, call: CallRecord
+    ) -> httpx.Response:
         client = self._open_client()
         for attempt in range(self._settings.max_retries + 1):
+            call.start_attempt()
             last_attempt = attempt == self._settings.max_retries
             started = time.perf_counter()
             try:
                 response = await client.request(method, path, json=json)
-            except (httpx.TimeoutException, httpx.ConnectError) as e:
+            except httpx.TransportError as e:
                 log_attempt(method, path, attempt, started, error=type(e).__name__)
                 # The provider may already be generating, so a retry could be billed twice.
                 read_timeout_on_post = method == "POST" and isinstance(e, httpx.ReadTimeout)
@@ -88,6 +99,7 @@ class LLMClient:
                     raise
             else:
                 log_attempt(method, path, attempt, started, status=response.status_code)
+                call.provider_request_id = provider_request_id(response)
                 if last_attempt or response.status_code not in RETRYABLE_STATUS:
                     return response
             await wait_before_retry(attempt)

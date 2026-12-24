@@ -21,7 +21,7 @@ async def test_200_succeedes(settings: Settings) -> None:
     assert calls["count"] == 1
 
 
-@pytest.mark.parametrize("status", [503, 529])
+@pytest.mark.parametrize("status", [429, 503, 529])
 async def test_retries_then_succeeds(settings: Settings, status: int) -> None:
     calls = {"count": 0}
 

@@ -190,6 +190,26 @@ async def test_complete_raises_provider_error_on_invalid_body(
     assert exc_info.value.body == body
 
 
+@pytest.mark.parametrize("error", [httpx.ReadError, httpx.RemoteProtocolError])
+async def test_complete_retries_dropped_connection(
+    settings: Settings, case: Case, error: type[httpx.TransportError]
+) -> None:
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise error("simulated")
+        return httpx.Response(200, json=case.response)
+
+    transport = httpx.MockTransport(handler)
+    async with LLMClient(settings, transport=transport, provider=case.provider) as client:
+        result = await client.complete(REQUEST)
+
+    assert result.text == "hello"
+    assert calls["count"] == 2
+
+
 async def test_complete_does_not_retry_read_timeout(settings: Settings, case: Case) -> None:
     calls = {"count": 0}
 
